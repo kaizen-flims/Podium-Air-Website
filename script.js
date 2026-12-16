@@ -3,6 +3,7 @@
 
   const fallback = {
     version: 'v2.0.0',
+    tag: '2.0.0',
     url: 'https://github.com/kaizen-flims/Podium-Air/releases/download/2.0.0/Podium-Air-v2.0.0.apk'
   };
 
@@ -10,6 +11,11 @@
     const version = release.version.startsWith('v') ? release.version : `v${release.version}`;
     document.querySelectorAll('.hero-release-pill .release-version').forEach(el => {
       el.textContent = `Android ${version}`;
+    });
+    document.querySelectorAll('.hero-release-pill').forEach(link => {
+      link.href = 'https://github.com/kaizen-flims/Podium-Air/releases/tag/' + release.tag;
+      const label = link.querySelector('.release-notes-label');
+      if (label) label.textContent = 'See what’s new in ' + version.toUpperCase() + ' ';
     });
     document.querySelectorAll('.download-link[data-platform="android"]').forEach(link => {
       link.href = release.url;
@@ -35,7 +41,7 @@
       item.state === 'uploaded' &&
       item.browser_download_url?.startsWith(`https://github.com/kaizen-flims/Podium-Air/releases/download/${data.tag_name}/`)
     );
-    if (asset) applyRelease({ version: data.tag_name, url: asset.browser_download_url });
+    if (asset) applyRelease({ version: data.tag_name, tag: data.tag_name, url: asset.browser_download_url });
   }).catch(() => {}).finally(() => clearTimeout(timeout));
 
   const screens = {
