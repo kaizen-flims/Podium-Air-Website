@@ -4,7 +4,7 @@ import { fetchDownloadTotal, validSnapshot } from '../download-counter.js';
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
-for (const file of ['testers.html', 'testers.css', 'testers.js', 'testers-builds.json', 'index.html', 'privacy.html', 'prem.html', 'about.html', '404.html', 'styles.css', 'revamp.css', 'scroll-motion.css', 'scroll-motion.js', 'script.js', 'download-counter.js', 'intro-gate.js', 'robots.txt', '_headers', '_routes.json', '_redirects']) {
+for (const file of ['community.html', 'community.css', 'community.js', 'testers.html', 'testers.css', 'testers.js', 'testers-builds.json', 'index.html', 'privacy.html', 'prem.html', 'about.html', '404.html', 'styles.css', 'revamp.css', 'scroll-motion.css', 'scroll-motion.js', 'script.js', 'download-counter.js', 'intro-gate.js', 'robots.txt', '_headers', '_routes.json', '_redirects']) {
   await cp(file, `dist/${file}`);
 }
 await cp('google97acfcede1709f28.html', 'dist/google97acfcede1709f28.html');
@@ -13,6 +13,10 @@ await cp('assets', 'dist/assets', { recursive: true });
 // Version CSS and JS URLs from their content so a fresh deploy does not reuse
 // an older cached asset in the browser or GitHub Pages CDN.
 const version = async file => createHash('sha256').update(await readFile(file)).digest('hex').slice(0, 12);
+const community = (await readFile('community.html', 'utf8'))
+  .replace('href="community.css"', `href="community.css?v=${await version('community.css')}"`)
+  .replace('src="community.js"', `src="community.js?v=${await version('community.js')}"`);
+await writeFile('dist/community.html', community);
 const cssVersion = await version('styles.css');
 const revampVersion = await version('revamp.css');
 const motionCSSVersion = await version('scroll-motion.css');

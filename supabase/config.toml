@@ -1,0 +1,3 @@
+[functions.community]
+verify_jwt = false
+entrypoint = "./functions/community/index.js"

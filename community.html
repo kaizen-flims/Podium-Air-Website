@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#170504" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Community — Podium Air</title>
+    <link rel="icon" href="assets/favicon.png" />
+    <link rel="stylesheet" href="community.css" />
+    <script type="module" src="community.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <nav class="wrap">
+        <a class="brand" href="./"
+          ><img src="assets/podium-air-icon.webp" width="32" height="32" alt="" /> PODIUM AIR</a
+        >
+        <a href="./#download"
+          >Downloads
+          <svg
+            aria-hidden="true"
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+          >
+            <path d="M2 10L10 2M2 2H10V10" /></svg
+        ></a>
+      </nav>
+    </header>
+    <main id="content">
+      <section id="board">
+        <div class="cover">
+          <div class="wrap">
+            <h1>Community<span>.</span></h1>
+            <p>Found a bug? See who else is affected or start a report.</p>
+            <div class="actions">
+              <button class="primary" id="newBug">＋ Report a bug</button
+              ><button class="ghost" id="newIdea">Request a feature</button>
+            </div>
+          </div>
+        </div>
+        <div class="wrap">
+          <div class="filters">
+            <div id="tabs" role="group" aria-label="Board">
+              <button aria-pressed="true" data-kind="bug">Bug reports</button
+              ><button aria-pressed="false" data-kind="idea">Features</button
+              ><button aria-pressed="false" data-kind="">My reports</button>
+            </div>
+            <div class="tools">
+              <label class="search"
+                ><svg
+                  width="19"
+                  height="19"
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <circle cx="10" cy="10" r="7" />
+                  <path d="m15 15 6 6" />
+                </svg>
+                <input
+                  type="search"
+                  id="search"
+                  aria-label="Search by title, category or report number"
+                  placeholder="Search reports"
+                  maxlength="120"
+              /></label>
+              <select id="sort" aria-label="Sort or filter reports">
+                <option>Trending</option>
+                <option>Latest</option>
+                <option>Most affected</option>
+                <option>Resolved</option>
+              </select>
+            </div>
+          </div>
+          <p id="hint" class="muted"></p>
+          <div id="list" aria-live="polite">Loading reports…</div>
+          <div id="pages" class="actions"></div>
+          <noscript>Enable JavaScript to read and submit reports.</noscript>
+        </div>
+      </section>
+      <section class="narrow" id="detail" hidden></section>
+      <section class="narrow" id="compose" hidden>
+        <button class="link back">← Community</button>
+        <h1 id="formTitle">Report a bug</h1>
+        <p class="muted">
+          No account needed. Fields marked <strong>*</strong> are required. Text and device details
+          become public after review. Keep personal information, passwords and private links out of your
+          report.
+        </p>
+        <form id="report">
+          <label
+            >Title *<input required name="title" maxlength="120" placeholder="What went wrong?"
+          /></label>
+          <div id="similar" aria-live="polite"></div>
+          <div class="pair">
+            <label
+              >Category *<select required name="category">
+                <option value="">Select a category</option>
+                <option>Playback</option>
+                <option>Audio quality</option>
+                <option>Lyrics</option>
+                <option>Cloud</option>
+                <option>Interface</option>
+                <option>Widgets</option>
+                <option>Downloads</option>
+                <option>Crashes</option>
+                <option>Data loss</option>
+                <option>Library</option>
+                <option>Other</option>
+              </select></label
+            >
+            <label
+              >Name (optional)<input
+                name="name"
+                maxlength="40"
+                placeholder="Anonymous"
+                autocomplete="off"
+            /></label>
+          </div>
+          <label
+            ><span id="descLabel">What happened? *</span
+            ><textarea
+              required
+              name="description"
+              rows="4"
+              maxlength="2500"
+              placeholder="Describe what you saw and what you expected."
+            ></textarea>
+          </label>
+          <fieldset id="bugFields">
+            <label
+              >Steps to reproduce *<textarea
+                required
+                name="steps"
+                rows="3"
+                maxlength="1500"
+                placeholder="Which screen were you on? What did you tap?"
+              ></textarea>
+            </label>
+            <div class="pair">
+              <label
+                >App version *<input name="version" required maxlength="40" placeholder="e.g. 2.2.1"
+              /></label>
+              <label
+                >Frequency *<select name="frequency" required>
+                  <option value="">How often?</option>
+                  <option>Every time</option>
+                  <option>Frequently</option>
+                  <option>Occasionally</option>
+                  <option>Only once</option>
+                </select></label
+              >
+              <label
+                >Device model *<input
+                  name="device"
+                  required
+                  maxlength="100"
+                  placeholder="e.g. Redmi Note 13 5G"
+              /></label>
+              <label
+                >Android version *<input name="android" required maxlength="32" placeholder="e.g. 15"
+              /></label>
+            </div>
+          </fieldset>
+          <label
+            >Screenshots (optional)<input
+              name="photos"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+            />
+            <small
+              >Only the developer can see these. Up to two PNG, JPEG or WebP images, 8 MB each. Crop out
+              personal details first.</small
+            ></label
+          >
+          <p role="alert"></p>
+          <button class="primary" type="submit">Submit for review</button>
+        </form>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a href="privacy.html">Privacy</a><button class="link" id="dev">Developer access</button>
+    </footer>
+    <dialog id="login">
+      <form id="adminForm">
+        <h2>Developer access</h2>
+        <p class="muted">
+          Use a temporary key from the project’s SQL editor. Keys expire after 12 hours.
+        </p>
+        <label>Private key<input required type="password" name="key" autocomplete="off" /></label>
+        <p role="alert"></p>
+        <div class="actions">
+          <button class="primary">Continue</button><button type="button" id="cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status"></div>
+  </body>
+</html>

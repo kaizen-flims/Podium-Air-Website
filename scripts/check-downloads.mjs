@@ -8,9 +8,9 @@ import { PNG } from 'pngjs';
 
 const root = resolve('dist');
 const output = resolve('download-verification');
-const baseline = 'b8b23ef97b877d96d229b47a725fea2356e6b59f';
+const baseline = '73bee5dc3e4ccba2ee98019dd67c174ca9398813';
 const beforeHero = new Map();
-const androidUrl = 'https://github.com/kaizen-flims/Podium-Air/releases/download/v1.0.2/Podium-Air-v1.0.2.apk';
+const androidUrl = 'https://github.com/kaizen-flims/Podium-Air/releases/download/2.0.0/Podium-Air-v2.0.0.apk';
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
   try {
@@ -26,7 +26,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 await mkdir(output, { recursive: true });
 const base = `http://127.0.0.1:${server.address().port}`;
 // Exact layout + a one-channel-level tolerance for Chromium glyph rasterization.
-// Logo bitmap bytes are protected separately; it is masked for this comparison.
+// Compare the hero without the overlaid navigation, checked separately at each width.
 function sameProtectedPixels(a, b) {
   const x = PNG.sync.read(a), y = PNG.sync.read(b);
   return x.width === y.width && x.height === y.height && x.data.every((value, i) => Math.abs(value - y.data[i]) <= 1);
@@ -61,7 +61,7 @@ try {
   // This directory exists only inside CI's test output, never in a deployed build.
   await mkdir(`${root}/_before`, { recursive: true });
   for (const name of ['assets', 'intro', 'download-count.json', 'download-history.json', 'download-counter.js', 'intro-gate.js']) await cp(`${root}/${name}`, `${root}/_before/${name}`, { recursive: true });
-  for (const name of ['index.html', 'styles.css', 'script.js']) await writeFile(`${root}/_before/${name}`, execFileSync('git', ['show', `${baseline}:${name}`]));
+  for (const name of ['index.html', 'styles.css', 'revamp.css', 'scroll-motion.css', 'scroll-motion.js', 'script.js']) await writeFile(`${root}/_before/${name}`, execFileSync('git', ['show', `${baseline}:${name}`]));
   // Apply the same verified build snapshot to the historical source, just as its
   // production build did. This makes before/after counts comparable without mock data.
   const snapshot = JSON.parse(await readFile(`${root}/download-count.json`, 'utf8'));
@@ -79,7 +79,7 @@ try {
     await before.locator('.theme-toggle').click();
     await captureReview(before, 'before', 'light', width);
     await before.locator('.hero').screenshot({ path: `${output}/before-hero-${width}.png` });
-    beforeHero.set(width, await before.locator('.hero').screenshot({ mask: [before.locator('.brand img')] }));
+    beforeHero.set(width, await before.locator('.hero').screenshot({ style: '.site-header,.skip-link{visibility:hidden!important}' }));
     await beforeContext.close();
     const context = await browser.newContext({ viewport: { width, height: 960 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
@@ -94,6 +94,10 @@ try {
     assert.equal(await page.locator('#hero-download a').count(), 1);
     assert.equal(await page.locator('#hero-motion canvas').getAttribute('data-animating'), 'false');
     assert.equal(await page.locator('#hero-motion canvas').evaluate(el => getComputedStyle(el).position), 'absolute');
+    const community = page.getByRole("link", { name: "Community", exact: true });
+    assert.equal(await community.getAttribute("href"), "community.html");
+    assert(await community.isVisible());
+    assert(await page.locator(".nav-download").evaluate(el => el.getBoundingClientRect().right <= innerWidth));
     const heroBox = await page.locator('.shader-hero').boundingBox();
     assert(heroBox.height >= 960 - (await page.locator('.site-header').boundingBox()).height - 2, 'Hero must fill the first screen');
     for (const [platform, expected, minimum] of [['android', androidUrl, 1], ['windows', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-windows-x64-setup.exe', 1], ['macos', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-macos-arm64.dmg', 1]]) {
@@ -143,7 +147,7 @@ try {
     await page.screenshot({ path: `${output}/dock-scrolled-${width}.png` });
     await page.locator('.theme-toggle').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    assert.equal(await page.locator('#hero-announcement a').getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/tag/v1.0.2');
+    assert.equal(await page.locator('#hero-announcement a').getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/tag/2.0.0');
     const releaseBox = await page.locator('#hero-announcement').boundingBox();
     const downloadBox = await page.locator('#hero-download').boundingBox();
     assert(releaseBox.y >= downloadBox.y + downloadBox.height, 'Release announcement sits below download');
@@ -159,7 +163,7 @@ try {
     await page.locator('#top').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${output}/dock-top-${width}.png` });
     const afterHero = await page.locator('.hero').screenshot({ path: `${output}/hero-${width}.png` });
-    const protectedPixels = await page.locator('.hero').screenshot({ mask: [page.locator('.brand img')] });
+    const protectedPixels = await page.locator('.hero').screenshot({ style: '.site-header,.skip-link{visibility:hidden!important}' });
     assert(sameProtectedPixels(protectedPixels, beforeHero.get(width)), 'Protected hero must be visually identical at ' + width);
     assert(await page.evaluate(() => document.fonts.check('100px "Six Caps"')), 'Condensed numeral font must load');
     for (const total of ['10000', '100000', '9999999', '9007199254740991']) {

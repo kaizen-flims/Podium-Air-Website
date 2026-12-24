@@ -296,3 +296,15 @@
   .v2 .journey-head h2 { font-size: clamp(64px, 17vw, 96px); }
   .v2.final-cta h2 { font-size: clamp(88px, 23vw, 136px); }
 }
+
+/* Leave room for the fourth destination in the home navigation. */
+@media (max-width: 960px) {
+  .site-header:has(a[href="community.html"]) nav { gap: 6px; }
+  .site-header:has(a[href="community.html"]) nav > a { padding-inline: 9px; white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .site-header:has(a[href="community.html"]) { padding-inline: 12px; }
+  .site-header:has(a[href="community.html"]) nav { gap: 3px; }
+  .site-header:has(a[href="community.html"]) nav > a { padding-inline: 6px; font-size: 10px; }
+  .site-header:has(a[href="community.html"]) .nav-download svg { display: none; }
+}
