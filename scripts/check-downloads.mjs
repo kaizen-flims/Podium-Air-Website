@@ -247,7 +247,15 @@ try {
   await motionPage.waitForTimeout(300);
   assert.notEqual(await disc.evaluate(el => getComputedStyle(el).transform), angleBefore, 'Actual disc image must rotate');
   await motionPage.getByRole('button', { name: 'Pause vinyl animation' }).click();
-  const frozen = await disc.evaluate(el => getComputedStyle(el).transform);
+  // A CSS pause takes effect on a pending animation frame. Sample only once
+  // the compositor has committed it, then require an exactly frozen transform.
+  const frozen = await disc.evaluate(async el => {
+    const animation = el.getAnimations().find(a => a.animationName === 'vinyl-revolution');
+    await animation.ready;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (animation.playState !== 'paused') throw new Error('Vinyl did not pause');
+    return getComputedStyle(el).transform;
+  });
   await motionPage.waitForTimeout(120);
   assert.equal(await disc.evaluate(el => getComputedStyle(el).transform), frozen, 'Vinyl pause must freeze the disc');
   await motionPage.getByRole('button', { name: 'Play vinyl animation' }).click();
