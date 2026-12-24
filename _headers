@@ -26,3 +26,8 @@
 /testers-builds.json
   X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store
+
+/community
+  Referrer-Policy: no-referrer
+  Cache-Control: no-cache
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; connect-src 'self' https://fzrwwoxmerbikopwitcf.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'

@@ -89,3 +89,25 @@ The browser polls once per minute while visible, retries the visitor's public Gi
 The app icon comes from the Podium Air application repository. The app screenshots were provided by Prem and show the actual app, including visible account and update dialogs. They are not fabricated product screens. The site has no runtime library dependency. Tall digits use self-hosted Barlow Condensed Bold under the included SIL Open Font License. App source and its GPLv3/upstream notices live in the [Android repository](https://github.com/kaizen-flims/Podium-Air).
 
 The verification workflow checks Android buttons at 1440/768/390/320px, APK release discovery, gallery keyboard access, hero counter placement and red graph fill. Screenshots include the complete V1 hero and full desktop/mobile pages. Changes go through a pull request; production publication requires review/merge under AGENTS.md.
+
+## Community board
+
+Open `community.html` from the homepage. Cloudflare serves the clean path `/community`. The GitHub Pages mirror keeps the extension. Reports are private to their browser and the developer until approved. Public discussion and affected counts require no account. Display names are optional and unverified. The verified badge comes only from a developer session.
+
+### Rollout after review
+
+1. In the PodiumAir Supabase project, apply `supabase/community.sql` once in a transaction. This creates a separate private schema and a service-only RPC. Do not expose the schema to the Data API.
+2. Deploy `supabase/functions/community/index.js` as the `community` Edge Function using the included config with JWT verification off for this function only. The trusted handler reads the built-in Supabase credentials. There are no site secrets or additional Cloudflare bindings. The production origins are allowlisted, so arbitrary branch previews cannot post to production.
+3. Before merging, verify a list request from the production origin, verify client roles cannot execute the RPC and check the Supabase advisors. Merge through GitHub review, then check the Cloudflare route and navigation. No Android release is involved.
+4. In the project's private SQL editor, run `select pa_board.issue_key();` and paste the result into **Developer access** at the bottom of Community. Keep it private. This issues a 12-hour key, invalidates the previous one and stores only a hash. To immediately revoke access, run `delete from pa_board.operator_session;`. The browser keeps the key in memory until reload or exit. Never use the project's service secret in the form.
+5. In **Review**, check the Bugs and Features tabs. Review text for personal details. Change status to Open or Investigating to publish. Hide inappropriate submissions, remove flagged comments, reply officially and record the update fixing an issue. Merging is irreversible. Review both threads first. The destination inherits comments and distinct votes. Private images stay on the source. To permanently erase a report, have a project operator check any merge references first, then delete the specific row by ID in the private schema. Hiding is reversible and retains stored data.
+
+For rollback, revert the website PR and disable the community function. Preserve stored reports for recovery. The existing account function, music library and sync tables are separate.
+
+### Verification and limits
+
+Run `npm ci`, `npm run check`, `npm test` and `npm run build`. With the repository's Playwright testing tools installed, run `node scripts/check-community.mjs`. This uses an isolated in-memory PostgreSQL database, the same Edge handler and two isolated browser contexts on localhost port 8080. It sends no submissions to Supabase. Screenshots in download-verification are test output.
+
+Browser storage holds a random ID. The server uses its hash for My reports and a unique vote per report. The reporter counts automatically. Different devices or cleared storage can overcount people. Popularity is an estimate. Reports start at Low, rising to Medium at 10, High at 30 and Critical at 100. Crash, data-loss and security keywords get priority review. Manual priority takes precedence.
+
+A time-limited network bucket throttles writes. The Edge handler rechecks required fields. Up to two compressed JPEG images per report are stored in a private table, separate from feeds. Monitor database size and review retained screenshots as traffic grows. Moderation is manual. No automatic GitHub issues or email messages are sent.

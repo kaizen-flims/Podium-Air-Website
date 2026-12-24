@@ -1,15 +1,17 @@
+import { withoutCommunityLinks } from './community-links.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { removeApprovedV1Rules } from './v1-css-cleanup.mjs';
 const base = 'b8b23ef97b877d96d229b47a725fea2356e6b59f';
-const before = path => execFileSync('git', ['show', `${base}:${path}`]);
+const releaseBase = '73bee5dc3e4ccba2ee98019dd67c174ca9398813';
+const before = path => execFileSync('git', ['show', `${path === 'assets/podium-air-icon.webp' ? releaseBase : base}:${path}`]);
 for (const path of ['intro-gate.js', 'src/intro.tsx', 'src/intro.css', 'src/hero.tsx', 'components/ui/shader-animation.tsx', 'components/ui/web-gl-shader.tsx', 'components/ui/liquid-glass-button.tsx', 'assets/red-record.webp', 'assets/podium-air-icon.webp', 'download-counter.js', 'functions/api/downloads.js', 'robots.txt']) {
   assert(before(path).equals(readFileSync(path)), `Protected file changed: ${path}`);
 }
 assert.equal(readFileSync('styles.css', 'utf8'), removeApprovedV1Rules(before('styles.css').toString()), 'Only the approved unused V1 CSS rules may be deleted; all retained styles are protected');
-const old = before('index.html').toString();
-const current = readFileSync('index.html', 'utf8');
+const old = execFileSync('git', ['show', `${releaseBase}:index.html`]).toString();
+const current = withoutCommunityLinks(readFileSync('index.html', 'utf8'));
 for (const pattern of [/<header[\s\S]*?<\/header>/, /<section class="hero[\s\S]*?<\/section>/, /<div id="intro-root"[^\n]+/]) assert.equal(current.match(pattern)[0], old.match(pattern)[0]);
 const meta = html => html.match(/<meta[^>]+>/g);
 // PR #18 approved new SEO metadata; keep all visual baselines above unchanged.
@@ -32,10 +34,8 @@ expectedSchema['@graph'][0].creator = { '@id': profile.mainEntity['@id'] };
 expectedSchema['@graph'][2].maintainer = { '@id': profile.mainEntity['@id'] };
 expectedSchema['@graph'].push(profile.mainEntity);
 assert.deepEqual(schema(current), expectedSchema, 'Only the linked creator identity may extend the approved graph');
-// Preserve every homepage body byte except turning the existing Prem credit into a link.
-const seoBaseline = approvedSEO.slice(approvedSEO.indexOf('<body'));
-const currentBody = current.slice(current.indexOf('<body')).replace('<a href="prem.html" rel="author" aria-label="About Prem Das (@nottt.premm)">Prem</a>', 'Prem');
-assert.equal(currentBody, seoBaseline, 'Homepage visuals and functionality must remain unchanged');
+// Preserve current release links, developer credit and every other body byte.
+assert.equal(current.slice(current.indexOf('<body')), old.slice(old.indexOf('<body')));
 for (const kind of ['property="og:image"', 'name="twitter:image"']) {
   assert(current.includes(`<meta ${kind} content="https://podiumair.pages.dev/assets/social-card-v2.png">`), `Missing approved ${kind} URL`);
 }

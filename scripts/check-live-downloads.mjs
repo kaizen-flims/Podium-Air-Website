@@ -17,7 +17,7 @@ for (let attempt = 0; attempt < 12; attempt++) {
     assert((html.match(/data-platform="windows"/g) || []).length === 1);
     assert((html.match(/data-platform="macos"/g) || []).length === 1);
     assert(html.includes('desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-macos-x64.dmg'));
-    assert(html.includes('v1.0.2/Podium-Air-v1.0.2.apk'));
+    assert(html.includes('2.0.0/Podium-Air-v2.0.0.apk'));
     assert((html.match(/data-platform="android"/g) || []).length === 1);
     assert(html.includes('Download Podium Air for Android'));
     await writeFile('download-verification/live-result.txt', 'PASS: renovated Cloudflare site with released Android, Windows and macOS downloads.');

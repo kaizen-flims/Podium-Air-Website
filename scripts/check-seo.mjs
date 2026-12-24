@@ -1,3 +1,4 @@
+import { withoutCommunityLinks } from './community-links.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -20,8 +21,8 @@ for (const [file, path] of pages) {
     assert(existsSync(`dist/${href.split(/[?#]/)[0]}`), `Broken local link in ${file}: ${href}`);
   }
 }
-const home = readFileSync('index.html', 'utf8');
-assert.equal(home, execFileSync('git', ['show', 'd01008bb4da3e1b884644724e28d5216ee212d7f:index.html']).toString().replaceAll('podium-air-website.pages.dev', 'podiumair.pages.dev'), 'V2 homepage must remain byte-identical');
+const home = withoutCommunityLinks(readFileSync('index.html', 'utf8'));
+assert.equal(home, execFileSync('git', ['show', '73bee5dc3e4ccba2ee98019dd67c174ca9398813:index.html']).toString().replaceAll('podium-air-website.pages.dev', 'podiumair.pages.dev'), 'V2 homepage must remain byte-identical');
 const graph = schema(home)[0]['@graph'];
 const profile = schema(readFileSync('prem.html', 'utf8'))[0];
 assert.deepEqual(graph.find(n => n['@type'] === 'Person'), profile.mainEntity, 'Creator identity must agree between pages');
