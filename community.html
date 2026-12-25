@@ -192,16 +192,41 @@
       <a href="privacy.html">Privacy</a><button class="link" id="dev">Developer access</button>
     </footer>
     <dialog id="login">
-      <form id="adminForm">
+      <form id="adminForm" method="post">
         <h2>Developer access</h2>
-        <p class="muted">
-          Use a temporary key from the project’s SQL editor. Keys expire after 12 hours.
-        </p>
-        <label>Private key<input required type="password" name="key" autocomplete="off" /></label>
+        <p class="muted" id="accessHint">Sign in to review reports and moderate discussions.</p>
+        <input type="text" value="Podium Air developer" name="username" hidden autocomplete="username" />
+        <label id="setupField" hidden
+          >One-time setup code<input
+            name="code"
+            disabled
+            required
+            autocomplete="one-time-code"
+            type="password"
+        /></label>
+        <label
+          >Password<input
+            required
+            maxlength="256"
+            type="password"
+            name="password"
+            autocomplete="current-password"
+        /></label>
+        <label id="repeatField" hidden
+          >Confirm password<input
+            name="repeat"
+            disabled
+            required
+            maxlength="256"
+            type="password"
+            autocomplete="new-password"
+        /></label>
         <p role="alert"></p>
         <div class="actions">
-          <button class="primary">Continue</button><button type="button" id="cancel">Cancel</button>
+          <button type="submit" class="primary">Sign in</button
+          ><button type="button" id="cancel">Cancel</button>
         </div>
+        <button type="button" class="link" id="setupToggle">Set or reset password</button>
       </form>
     </dialog>
     <div id="toast" role="status"></div>

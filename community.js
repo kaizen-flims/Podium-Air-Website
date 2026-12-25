@@ -434,18 +434,58 @@ document.addEventListener('click', async (e) => {
   }
 });
 const login = $('#login');
-$('#dev').onclick = () => {
+const access = $('#adminForm');
+function setupMode(enabled) {
+  access.reset();
+  access.querySelector('[role=alert]').textContent = '';
+  $('#setupField').hidden = $('#repeatField').hidden = !enabled;
+  access.elements.code.disabled = access.elements.repeat.disabled = !enabled;
+  access.elements.password.autocomplete = enabled ? 'new-password' : 'current-password';
+  access.elements.password.minLength = enabled ? 11 : 1;
+  access.querySelector('.primary').textContent = enabled ? 'Set password' : 'Sign in';
+  $('#setupToggle').textContent = enabled ? 'Back to sign in' : 'Set or reset password';
+  $('#accessHint').textContent = enabled
+    ? 'Enter your private setup code and a new password. Use 15 or more characters if possible.'
+    : 'Sign in to review reports and moderate discussions.';
+}
+$('#dev').onclick = async () => {
   if (admin) {
-    location.reload();
+    try {
+      const token = admin;
+      admin = '';
+      revision++;
+      detail.replaceChildren();
+      $('#list').replaceChildren();
+      $('#dev').disabled = true;
+      await api('logout', {}, token);
+    } catch {
+      toast('Could not reach the server. Clearing this tab.');
+    } finally {
+      admin = '';
+      location.reload();
+    }
     return;
   }
+  if (!['podiumair.pages.dev', 'localhost', '127.0.0.1'].includes(location.hostname)) {
+    location.assign('https://podiumair.pages.dev/community');
+    return;
+  }
+  setupMode(false);
   login.showModal();
 };
+$('#setupToggle').onclick = () => setupMode($('#setupField').hidden);
 $('#cancel').onclick = () => login.close();
-login.onclose = () => $('#adminForm').reset();
-bind('#adminForm', async ({ key }) => {
-  await api('list', { offset: 0, sort: 'Review' }, key);
-  admin = key;
+login.onclose = () => access.reset();
+bind('#adminForm', async ({ password, code, repeat }) => {
+  const setup = !$('#setupField').hidden;
+  if (setup && password !== repeat) throw new Error('The passwords don’t match.');
+  const result = await api(setup ? 'setup' : 'login', { password, code: code?.trim() }, '');
+  if (!login.open) {
+    await api('logout', {}, result.token);
+    return;
+  }
+  admin = result.token;
+  setTimeout(() => { if (admin === result.token) location.reload(); }, 12 * 60 * 60 * 1000);
   login.close();
   $('#dev').textContent = 'Exit developer mode';
   sort.prepend(new Option('Review'), new Option('All'));

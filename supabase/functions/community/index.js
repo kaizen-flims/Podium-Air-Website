@@ -158,7 +158,8 @@ export async function handle(req, { secret, rpc, local = false }) {
       return fail('Invalid developer key.', 403);
     // SQL authorizes every privileged action, including reads.
     const operator_hash = raw.admin ? await hash(raw.admin) : null;
-    const payload = validate(raw, Boolean(operator_hash));
+    const access = ['login', 'logout', 'setup'].includes(raw.op);
+    const payload = access ? null : validate(raw, Boolean(operator_hash));
     const address = req.headers.get('x-forwarded-for')?.split(',').at(-1).trim() || 'unknown';
     const key = await crypto.subtle.importKey(
       'raw',
@@ -174,6 +175,39 @@ export async function handle(req, { secret, rpc, local = false }) {
         encoder.encode(new Date().toISOString().slice(0, 10) + '|' + address),
       ),
     );
+    if (access) {
+      if (!local && origin !== 'https://podiumair.pages.dev')
+        return fail('Use Developer access on the official website.', 403);
+      const action = raw.op;
+      if (action === 'logout') {
+        return send(
+          await rpc({ action, network, proof: operator_hash, credential: null, session_hash: null }),
+        );
+      }
+      if (typeof raw.password !== 'string' || !raw.password.trim() || raw.password.length > 256)
+        throw new Invalid('Enter a valid password.');
+      if (
+        action === 'setup' &&
+        (raw.password.length < 11 || typeof raw.code !== 'string' || raw.code.length !== 72)
+      )
+        throw new Invalid('Enter a setup code and a password of at least 11 characters.');
+      // A domain-separated HMAC keeps plaintext out of SQL and handles long UTF-8
+      // passwords without truncating bcrypt inputs. Only this server has the key.
+      const credential = hex(
+        await crypto.subtle.sign('HMAC', key, encoder.encode('developer-password-v1|' + raw.password)),
+      );
+      const token = crypto.randomUUID() + crypto.randomUUID();
+      const result = await rpc({
+        action,
+        network,
+        credential,
+        proof: action === 'setup' ? await hash(raw.code) : null,
+        session_hash: await hash(token),
+      });
+      if (!result.ok)
+        return fail(result.error || 'Sign-in failed.', result.error?.startsWith('Too many') ? 429 : 403);
+      return send({ token });
+    }
     const result = await rpc({ payload, visitor: await hash(raw.visitor), network, operator_hash });
     return send(result, result.error ? (result.error.startsWith('Too many') ? 429 : 400) : 200);
   } catch (e) {
@@ -190,11 +224,14 @@ if (typeof Deno !== 'undefined') {
   const rpc = async (args) => {
     const headers = { 'Content-Type': 'application/json', apikey: secret };
     if (secret.startsWith('eyJ')) headers.Authorization = 'Bearer ' + secret;
-    const response = await fetch(env('SUPABASE_URL') + '/rest/v1/rpc/pa_community', {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(args),
-    });
+    const response = await fetch(
+      env('SUPABASE_URL') + '/rest/v1/rpc/' + (args.action ? 'pa_developer' : 'pa_community'),
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(args),
+      },
+    );
     if (!response.ok) throw new Error();
     return response.json();
   };

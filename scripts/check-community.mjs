@@ -5,7 +5,7 @@ import { resolve, extname, sep } from 'node:path';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 
-const { db, run, admin } = await board();
+const { db, run, password } = await board();
 const root = resolve('dist');
 const mime = {
   '.html': 'text/html',
@@ -95,7 +95,10 @@ try {
   await other.goto(base + '/community.html');
   await other.getByText('No open bugs yet').waitFor();
   await other.click('#dev');
-  await other.fill('[name=key]', admin);
+  await other.fill('[name=password]', 'wrong');
+  await other.click('#adminForm .primary');
+  await other.getByText('Incorrect developer password.').waitFor();
+  await other.fill('[name=password]', password);
   await other.click('#adminForm .primary');
   await other.click('.row h3 a');
   await other.click('summary');
@@ -123,7 +126,7 @@ try {
   await mobile.locator('[data-flag]').last().click();
   await mobile.getByText('Reported', { exact: true }).waitFor();
   await other.click('#dev');
-  await other.fill('[name=key]', admin);
+  await other.fill('[name=password]', password);
   await other.click('#adminForm .primary');
   await other.locator('[data-dismiss]').waitFor();
   other.once('dialog', (dialog) => dialog.accept());

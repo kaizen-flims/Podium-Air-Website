@@ -3,7 +3,7 @@ import test from 'node:test';
 import { board } from './board-db.mjs';
 
 test('Community uses private storage, review, one vote per browser and moderated comments', async (t) => {
-  const { db, run, admin } = await board();
+  const { db, run, admin, password, code } = await board();
   t.after(() => db.close());
   const reporter = crypto.randomUUID(),
     reader = crypto.randomUUID();
@@ -76,7 +76,22 @@ test('Community uses private storage, review, one vote per browser and moderated
   assert.equal((await send({ ...list, sort: 'Resolved' })).items[0].release, '2.3.0');
   for (let i = 0; i < 3; i++) await send(bug);
   await send(bug, 429);
+  await send({ op: 'setup', code, password }, 403);
+  const login = await send({ op: 'login', password });
+  assert.equal(login.token.length, 72);
+  assert.notEqual(login.token, admin);
+  await send({ ...read, admin }, 400);
+  await send({ ...read, admin: login.token });
+  await send({ op: 'logout', admin: login.token });
+  await send({ ...read, admin: login.token }, 400);
+  for (let n = 0; n < 8; n++) await send({ op: 'login', password: 'wrong' }, 403);
+  await send({ op: 'login', password: 'wrong' }, 429);
   await db.exec('reset role;set role anon');
+  await assert.rejects(db.query('select * from pa_board.developer_password'), /permission denied/);
+  await assert.rejects(
+    db.query("select public.pa_developer('login','x','x',null,'x')"),
+    /permission denied/,
+  );
   await assert.rejects(db.query('select * from pa_board.reports'), /permission denied/);
   await assert.rejects(db.query("select public.pa_community('{}','a','b',null)"), /permission denied/);
 });

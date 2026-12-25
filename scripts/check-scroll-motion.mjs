@@ -51,6 +51,21 @@ try {
     const wave = await page.locator('#statement-title .motion-word').evaluateAll(words => words.map(word => Number(getComputedStyle(word).opacity)));
     assert(wave[0] > wave.at(-1) + .15, 'Words must stagger while the heading is inside the viewport');
     await page.screenshot({ path: `download-verification/text-${fallback ? 'fallback' : 'native'}-390-mid.png` });
+    // At mid-scroll even the very last word must be visible, not just its wrapper.
+    for (const target of ['#statement-title', '#showcase-title', '#details-title', '#journey-title', '#ecosystem-title', '#download-title', '.feature-lines article:first-child h3']) {
+      await position(page, target, 520);
+      const clipped = await page.locator(target).first().locator('.motion-word').evaluateAll(words => words.filter(word => {
+        const rect = word.getBoundingClientRect();
+        if (rect.left < -1 || rect.right > innerWidth + 1 || !rect.height) return true;
+        for (let box = word.parentElement; box && box !== document.body; box = box.parentElement) {
+          const bounds = box.getBoundingClientRect();
+          if (getComputedStyle(box).overflowY !== 'visible' &&
+            (rect.top < bounds.top - 1 || rect.bottom > bounds.bottom + 1)) return true;
+        }
+        return false;
+      }).map(word => word.textContent));
+      assert.deepEqual(clipped, [], 'Clipped words in ' + target);
+    }
     await position(page, '#statement-title', 350);
     const entered = Number(await heading.evaluate(word => getComputedStyle(word).opacity));
     await position(page, '#statement-title', 826);

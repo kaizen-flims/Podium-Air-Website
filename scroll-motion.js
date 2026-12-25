@@ -17,12 +17,7 @@
         word.className = 'motion-word';
         word.textContent = token;
         words.push(word);
-        if (heading) {
-          const unit = document.createElement('span');
-          unit.className = 'motion-unit';
-          unit.append(word);
-          fragment.append(unit);
-        } else fragment.append(word);
+        fragment.append(word);
       }
       node.replaceWith(fragment);
     }
@@ -35,7 +30,7 @@
   story?.classList.add('motion-story');
   // Native scroll timelines run without a JS scroll loop. Older browsers get
   // the same reversible movement, with layout reads limited to visible targets.
-  if (CSS.supports('animation-timeline: view()') || !('IntersectionObserver' in window)) return;
+  if ((CSS.supports('animation-timeline: view()') && CSS.supports('animation-range: cover 10% cover 45%')) || !('IntersectionObserver' in window)) return;
   const targets = [...texts, ...blocks, ...(story ? [story] : [])];
   const active = new Set();
   const words = new Map(texts.map(text => [text, [...text.querySelectorAll('.motion-word')]]));
@@ -59,11 +54,11 @@
           const offset = index / Math.max(1, group.length - 1) * .2;
           const p = clamp((reading - .1 - offset) / .35);
           if (heading) {
-            word.style.opacity = String(.6 + .4 * p);
-            word.style.transform = `translate3d(0, ${(1 - p) * 1.06}em, 0) rotate(${(1 - p) * 2}deg)`;
+            word.style.opacity = String(.66 + .34 * p);
+            word.style.transform = `translate3d(0, ${(1 - p) * .055}em, 0)`;
           } else {
             word.style.color = `color-mix(in srgb, var(--v-muted) ${(1 - p) * 100}%, var(--v-ink))`;
-            word.style.transform = `translate3d(0, ${(1 - p) * .18}em, 0)`;
+            word.style.transform = `translate3d(0, ${(1 - p) * .055}em, 0)`;
           }
         });
       } else if (target === story) {
