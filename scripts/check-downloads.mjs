@@ -78,7 +78,6 @@ try {
     await before.evaluate(() => {
       document.querySelector('.hero-platforms').insertAdjacentHTML('beforeend', ' <span>·</span> LINUX');
       document.querySelector('.release-version').textContent = 'PC v2.0.0';
-      document.querySelector('.release-notes-label').textContent = 'See what’s new ';
     });
     await before.evaluate(() => document.fonts.ready);
     await captureReview(before, 'before', 'dark', width);

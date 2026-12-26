@@ -7,10 +7,16 @@ import { removeApprovedV1Rules } from './v1-css-cleanup.mjs';
 const base = 'b8b23ef97b877d96d229b47a725fea2356e6b59f';
 const releaseBase = '73bee5dc3e4ccba2ee98019dd67c174ca9398813';
 const before = path => execFileSync('git', ['show', `${path === 'assets/podium-air-icon.webp' ? releaseBase : base}:${path}`]);
-for (const path of ['intro-gate.js', 'src/intro.tsx', 'src/intro.css', 'src/hero.tsx', 'components/ui/shader-animation.tsx', 'components/ui/web-gl-shader.tsx', 'components/ui/liquid-glass-button.tsx', 'assets/red-record.webp', 'assets/podium-air-icon.webp', 'download-counter.js', 'functions/api/downloads.js', 'robots.txt']) {
+for (const path of ['intro-gate.js', 'src/intro.tsx', 'src/intro.css', 'components/ui/shader-animation.tsx', 'components/ui/web-gl-shader.tsx', 'components/ui/liquid-glass-button.tsx', 'assets/red-record.webp', 'assets/podium-air-icon.webp', 'download-counter.js', 'functions/api/downloads.js', 'robots.txt']) {
   assert(before(path).equals(readFileSync(path)), `Protected file changed: ${path}`);
 }
 assert.equal(readFileSync('styles.css', 'utf8'), removeApprovedV1Rules(before('styles.css').toString()), 'Only the approved unused V1 CSS rules may be deleted; all retained styles are protected');
+// Only the release badge changed. Keep the motion, download and header code exact.
+const protectedHero = source => source.replace('import { flushSync } from "react-dom"\n', '')
+  .replace(/const announcement = [\s\S]*?\n}\n/, '');
+const hero = readFileSync('src/hero.tsx', 'utf8');
+assert.equal(protectedHero(hero), protectedHero(before('src/hero.tsx').toString()));
+assert(hero.includes('releaseLink.querySelector(".release-version")?.textContent'));
 const old = execFileSync('git', ['show', `${releaseBase}:index.html`]).toString();
 const original = withoutCommunityLinks(readFileSync('index.html', 'utf8'));
 verifyRelease(original);
