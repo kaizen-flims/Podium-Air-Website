@@ -1,48 +1,62 @@
 (() => {
   'use strict';
 
-  const fallback = {
-    version: 'v2.0.0',
-    tag: '2.0.0',
-    url: 'https://github.com/kaizen-flims/Podium-Air/releases/download/2.0.0/Podium-Air-v2.0.0.apk'
-  };
+  // Static links work offline or when GitHub rate-limits requests. Only advance a
+  // channel if GitHub lists a complete release with the exact official asset URLs.
+  const releases = 'https://github.com/kaizen-flims/Podium-Air/releases';
+  const desktopTargets = [
+    ['[data-platform="windows"]', 'win-x64.exe'],
+    ['[data-platform="macos"]', 'mac-arm64.dmg'],
+    ['.intel-download', 'mac-x64.dmg'],
+    ['[data-platform="linux"]', 'linux-x86_64.AppImage'],
+    ['.deb-download', 'linux-amd64.deb']
+  ];
 
-  function applyRelease(release) {
-    const version = release.version.startsWith('v') ? release.version : `v${release.version}`;
-    document.querySelectorAll('.hero-release-pill .release-version').forEach(el => {
-      el.textContent = `Android ${version}`;
-    });
-    document.querySelectorAll('.hero-release-pill').forEach(link => {
-      link.href = 'https://github.com/kaizen-flims/Podium-Air/releases/tag/' + release.tag;
-      const label = link.querySelector('.release-notes-label');
-      if (label) label.textContent = 'See what’s new in ' + version.toUpperCase() + ' ';
-    });
-    document.querySelectorAll('.download-link[data-platform="android"]').forEach(link => {
-      link.href = release.url;
-      link.setAttribute('aria-label', `Download Podium Air ${version} APK for Android`);
-    });
-    document.querySelectorAll('.version-text').forEach(el => { el.textContent = version; });
+  function validAsset(release, name) {
+    const url = `${releases}/download/${release.tag_name}/${name}`;
+    return release.assets?.some(file => file.state === 'uploaded' &&
+      file.name === name && file.browser_download_url === url) ? url : null;
   }
 
-  // A verified, signed stable release remains usable if the GitHub API is blocked or rate-limited.
-  applyRelease(fallback);
+  function refreshDownloads(entries) {
+    if (!Array.isArray(entries)) return;
+    const compare = (a, b) => a.localeCompare(b, 'en', { numeric: true });
+    let android = '2.2.2', pc = '2.0.0';
+    for (const release of entries) {
+      if (!release || release.draft || release.prerelease || !Array.isArray(release.assets)) continue;
+      const match = /^(desktop-v|v?)(\d+\.\d+\.\d+)$/.exec(release.tag_name);
+      if (!match) continue;
+      const [, prefix, version] = match;
+      const notes = `${releases}/tag/${release.tag_name}`;
+      if (prefix === 'desktop-v') {
+        if (compare(version, pc) <= 0) continue;
+        const targets = desktopTargets.map(([selector, suffix]) =>
+          [selector, validAsset(release, `Podium-Air-${version}-${suffix}`)]);
+        if (targets.some(([, url]) => !url)) continue;
+        for (const [selector, url] of targets) document.querySelector(selector).href = url;
+        document.querySelectorAll('.desktop-version').forEach(el => { el.textContent = 'v' + version; });
+        document.querySelectorAll('.hero-release-pill, .desktop-notes').forEach(el => { el.href = notes; });
+        document.querySelector('.release-version').textContent = 'PC v' + version;
+        pc = version;
+      } else {
+        if (compare(version, android) <= 0) continue;
+        const url = validAsset(release, `Podium-Air-v${version}.apk`);
+        if (!url) continue;
+        document.querySelector('[data-platform="android"]').href = url;
+        const label = document.querySelector('.version-text');
+        label.textContent = 'v' + version;
+        label.href = notes;
+        android = version;
+      }
+    }
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 4500);
-  fetch('https://api.github.com/repos/kaizen-flims/Podium-Air/releases/latest', {
+  fetch('https://api.github.com/repos/kaizen-flims/Podium-Air/releases?per_page=50', {
     headers: { Accept: 'application/vnd.github+json' }, signal: controller.signal
-  }).then(response => {
-    if (!response.ok) throw new Error('Release unavailable');
-    return response.json();
-  }).then(data => {
-    if (data.draft || data.prerelease || !/^v?\d+\.\d+\.\d+$/.test(data.tag_name)) return;
-    const asset = data.assets?.find(item =>
-      /^Podium-Air-v\d+\.\d+\.\d+\.apk$/.test(item.name) &&
-      item.name === `Podium-Air-v${data.tag_name.replace(/^v/, '')}.apk` &&
-      item.state === 'uploaded' &&
-      item.browser_download_url?.startsWith(`https://github.com/kaizen-flims/Podium-Air/releases/download/${data.tag_name}/`)
-    );
-    if (asset) applyRelease({ version: data.tag_name, tag: data.tag_name, url: asset.browser_download_url });
-  }).catch(() => {}).finally(() => clearTimeout(timeout));
+  }).then(response => response.ok ? response.json() : null)
+    .then(refreshDownloads).catch(() => {}).finally(() => clearTimeout(timeout));
 
   const screens = {
     home: {

@@ -1,3 +1,4 @@
+import { releaseBaseline, verifyRelease } from './desktop-release.mjs';
 import { withoutCommunityLinks } from './community-links.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -22,7 +23,8 @@ for (const [file, path] of pages) {
   }
 }
 const home = withoutCommunityLinks(readFileSync('index.html', 'utf8'));
-assert.equal(home, execFileSync('git', ['show', '73bee5dc3e4ccba2ee98019dd67c174ca9398813:index.html']).toString().replaceAll('podium-air-website.pages.dev', 'podiumair.pages.dev'), 'V2 homepage must remain byte-identical');
+verifyRelease(home);
+assert.equal(releaseBaseline(home), releaseBaseline(execFileSync('git', ['show', '73bee5dc3e4ccba2ee98019dd67c174ca9398813:index.html']).toString().replaceAll('podium-air-website.pages.dev', 'podiumair.pages.dev')), 'Preserve V2 outside platform and release updates');
 const graph = schema(home)[0]['@graph'];
 const profile = schema(readFileSync('prem.html', 'utf8'))[0];
 assert.deepEqual(graph.find(n => n['@type'] === 'Person'), profile.mainEntity, 'Creator identity must agree between pages');
@@ -36,4 +38,4 @@ assert(!missing.includes('rel="canonical"'), '404 must not canonicalize missing 
 assert(!missing.includes('application/ld+json'), '404 must not describe a missing URL as the app');
 assert(missing.includes(`href="${origin}/"`), '404 recovery must work from nested missing URLs');
 assert.equal(readFileSync('dist/robots.txt', 'utf8'), `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`);
-console.log('PASS: canonical/sitemap alignment, profile/app identity, official links, unchanged V2 homepage, and custom 404 packaging. Cloudflare HTTP status must still be verified after deployment.');
+console.log('PASS: canonical/sitemap alignment, profile/app identity, official links, verified download targets, and custom 404 packaging. Cloudflare HTTP status must still be verified after deployment.');
