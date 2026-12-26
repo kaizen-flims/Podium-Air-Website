@@ -66,6 +66,7 @@ try {
   // production build did. This makes before/after counts comparable without mock data.
   const snapshot = JSON.parse(await readFile(`${root}/download-count.json`, 'utf8'));
   const baselineHTML = (await readFile(`${root}/_before/index.html`, 'utf8'))
+    .replace('WINDOWS <span>·</span> macOS</p>', 'WINDOWS <span>·</span> macOS <span>·</span> LINUX</p>')
     .replace(/data-total="\d+" data-verified-at="[^"]+"/, `data-total="${snapshot.total}" data-verified-at="${snapshot.verifiedAt}"`)
     .replace(/(id="download-count" aria-hidden="true">)\d+/, `$1${snapshot.total}`);
   await writeFile(`${root}/_before/index.html`, baselineHTML);
@@ -76,7 +77,6 @@ try {
     await before.goto(`${base}/_before/`, { waitUntil: 'networkidle' });
     // Use the newly approved copy in the reference while comparing all hero pixels.
     await before.evaluate(() => {
-      document.querySelector('.hero-platforms').insertAdjacentHTML('beforeend', ' <span>·</span> LINUX');
       document.querySelector('.release-version').textContent = 'PC v2.0.0';
     });
     await before.evaluate(() => document.fonts.ready);
