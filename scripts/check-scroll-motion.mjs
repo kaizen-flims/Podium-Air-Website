@@ -115,7 +115,7 @@ try {
   const page = await context.newPage();
   await page.goto(base);
   assert(await page.locator('#statement-title').isVisible());
-  assert.equal(await page.locator('.download-link').count(), 3);
+  assert.equal(await page.locator('.download-link').count(), 4);
   assert.equal(await page.locator('.evolution-air').evaluate(element => getComputedStyle(element).opacity), '1', 'No-JS story must remain fully visible');
   await context.close();
   console.log('PASS: responsive widths 320/768/1024/1440; no-JS text, story and download access');

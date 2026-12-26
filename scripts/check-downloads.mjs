@@ -10,7 +10,7 @@ const root = resolve('dist');
 const output = resolve('download-verification');
 const baseline = '73bee5dc3e4ccba2ee98019dd67c174ca9398813';
 const beforeHero = new Map();
-const androidUrl = 'https://github.com/kaizen-flims/Podium-Air/releases/download/2.0.0/Podium-Air-v2.0.0.apk';
+const androidUrl = 'https://github.com/kaizen-flims/Podium-Air/releases/download/2.2.2/Podium-Air-v2.2.2.apk';
 const mime = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
   try {
@@ -66,6 +66,7 @@ try {
   // production build did. This makes before/after counts comparable without mock data.
   const snapshot = JSON.parse(await readFile(`${root}/download-count.json`, 'utf8'));
   const baselineHTML = (await readFile(`${root}/_before/index.html`, 'utf8'))
+    .replace('WINDOWS <span>·</span> macOS</p>', 'WINDOWS <span>·</span> macOS <span>·</span> LINUX</p>')
     .replace(/data-total="\d+" data-verified-at="[^"]+"/, `data-total="${snapshot.total}" data-verified-at="${snapshot.verifiedAt}"`)
     .replace(/(id="download-count" aria-hidden="true">)\d+/, `$1${snapshot.total}`);
   await writeFile(`${root}/_before/index.html`, baselineHTML);
@@ -74,6 +75,10 @@ try {
     const before = await beforeContext.newPage();
     await before.route('https://api.github.com/**', route => route.abort());
     await before.goto(`${base}/_before/`, { waitUntil: 'networkidle' });
+    // Use the newly approved copy in the reference while comparing all hero pixels.
+    await before.evaluate(() => {
+      document.querySelector('.release-version').textContent = 'PC v2.0.0';
+    });
     await before.evaluate(() => document.fonts.ready);
     await captureReview(before, 'before', 'dark', width);
     await before.locator('.theme-toggle').click();
@@ -100,12 +105,12 @@ try {
     assert(await page.locator(".nav-download").evaluate(el => el.getBoundingClientRect().right <= innerWidth));
     const heroBox = await page.locator('.shader-hero').boundingBox();
     assert(heroBox.height >= 960 - (await page.locator('.site-header').boundingBox()).height - 2, 'Hero must fill the first screen');
-    for (const [platform, expected, minimum] of [['android', androidUrl, 1], ['windows', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-windows-x64-setup.exe', 1], ['macos', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-macos-arm64.dmg', 1]]) {
+    for (const [platform, expected, minimum] of [['android', androidUrl, 1], ['windows', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v2.0.0/Podium-Air-2.0.0-win-x64.exe', 1], ['macos', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v2.0.0/Podium-Air-2.0.0-mac-arm64.dmg', 1], ['linux', 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v2.0.0/Podium-Air-2.0.0-linux-x86_64.AppImage', 1]]) {
       const links = page.locator(`.download-link[data-platform="${platform}"]`);
       assert(await links.count() >= minimum, `${platform} buttons missing`);
       for (const link of await links.all()) {
         assert.equal(await link.getAttribute('href'), expected);
-        assert.equal((await link.locator('.download-label').textContent()).trim(), `Download Podium Air for ${({android: 'Android', windows: 'Windows', macos: 'macOS'})[platform]}`);
+        assert.equal((await link.locator('.download-label').textContent()).trim(), `Download Podium Air for ${({android: 'Android', windows: 'Windows', macos: 'macOS', linux: 'Linux'})[platform]}`);
         assert.equal(await link.locator('svg use').getAttribute('href'), `#platform-${platform}`);
         await link.scrollIntoViewIfNeeded();
         const box = await link.boundingBox();
@@ -115,7 +120,7 @@ try {
       }
     }
     assert.equal(await page.locator('[data-platform="windows"]').count(), 1);
-    for (const link of await page.locator('.intel-download').all()) assert.equal(await link.getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-macos-x64.dmg');
+    for (const link of await page.locator('.intel-download').all()) assert.equal(await link.getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v2.0.0/Podium-Air-2.0.0-mac-x64.dmg');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Page overflow at ' + width);
     await page.locator('#tab-settings').click();
     await page.waitForTimeout(250);
@@ -147,7 +152,10 @@ try {
     await page.screenshot({ path: `${output}/dock-scrolled-${width}.png` });
     await page.locator('.theme-toggle').click();
     assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
-    assert.equal(await page.locator('#hero-announcement a').getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/tag/2.0.0');
+    assert.equal(await page.locator('#hero-announcement a').getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/tag/desktop-v2.0.0');
+    assert.equal(await page.locator('.deb-download').getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v2.0.0/Podium-Air-2.0.0-linux-amd64.deb');
+    assert.equal(await page.locator('.release-version').textContent(), 'PC v2.0.0');
+    assert.equal(await page.locator('.version-text').textContent(), 'v2.2.2');
     const releaseBox = await page.locator('#hero-announcement').boundingBox();
     const downloadBox = await page.locator('#hero-download').boundingBox();
     assert(releaseBox.y >= downloadBox.y + downloadBox.height, 'Release announcement sits below download');
@@ -192,15 +200,30 @@ try {
   // A later valid Android release must update APKs on every APK link.
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
-  const nextAndroid = 'https://github.com/kaizen-flims/Podium-Air/releases/download/v1.0.3/Podium-Air-v1.0.3.apk';
-  await page.route('https://api.github.com/repos/kaizen-flims/Podium-Air/releases/latest', route => route.fulfill({
-    contentType: 'application/json', body: JSON.stringify({ draft: false, prerelease: false, tag_name: 'v1.0.3', assets: [{ name: 'Podium-Air-v1.0.3.apk', state: 'uploaded', browser_download_url: nextAndroid }] })
-  }));
-  await page.route('https://api.github.com/repos/kaizen-flims/Podium-Air/releases?**', route => route.abort());
+  const releaseBase = 'https://github.com/kaizen-flims/Podium-Air/releases';
+  const fixture = (tag_name, files) => ({
+    tag_name, draft: false, prerelease: false,
+    assets: files.map(name => ({ name, state: 'uploaded', browser_download_url: `${releaseBase}/download/${tag_name}/${name}` }))
+  });
+  const files = ['win-x64.exe', 'mac-arm64.dmg', 'mac-x64.dmg', 'linux-x86_64.AppImage', 'linux-amd64.deb'];
+  const desktop = v => fixture('desktop-v' + v, files.map(f => `Podium-Air-${v}-${f}`));
+  const incomplete = desktop('9.1.0');
+  incomplete.assets.pop();
+  const foreign = desktop('9.2.0');
+  foreign.assets[0].browser_download_url = 'https://example.org/other.exe';
+  const entries = [fixture('v2.2.3', ['Podium-Air-v2.2.3.apk']), desktop('2.10.0'),
+    desktop('2.9.0'), incomplete, foreign, { ...desktop('9.3.0'), prerelease: true }];
+  await page.route('https://api.github.com/**', route => route.abort());
+  await page.route('https://api.github.com/repos/kaizen-flims/Podium-Air/releases?per_page=50', route =>
+    route.fulfill({ contentType: 'application/json', body: JSON.stringify(entries) }));
   await page.goto(base, { waitUntil: 'networkidle' });
-  for (const link of await page.locator('[data-platform="android"]').all()) assert.equal(await link.getAttribute('href'), nextAndroid);
-  assert.equal(await page.locator('[data-platform="windows"]').count(), 1);
-    for (const link of await page.locator('.intel-download').all()) assert.equal(await link.getAttribute('href'), 'https://github.com/kaizen-flims/Podium-Air/releases/download/desktop-v1.0.1-beta1/Podium-Air-1.0.1-beta1-macos-x64.dmg');
+  assert.equal(await page.locator('[data-platform="android"]').getAttribute('href'), `${releaseBase}/download/v2.2.3/Podium-Air-v2.2.3.apk`);
+  assert.equal(await page.locator('.version-text').getAttribute('href'), `${releaseBase}/tag/v2.2.3`);
+  assert.equal(await page.locator('#hero-announcement a').getAttribute('href'), `${releaseBase}/tag/desktop-v2.10.0`);
+  assert.equal(await page.locator('.release-version').textContent(), 'PC v2.10.0');
+  for (const [i, target] of ['[data-platform="windows"]', '[data-platform="macos"]', '.intel-download', '[data-platform="linux"]', '.deb-download'].entries()) {
+    assert.equal(await page.locator(target).getAttribute('href'), `${releaseBase}/download/desktop-v2.10.0/Podium-Air-2.10.0-${files[i]}`);
+  }
   await context.close();
   const motionContext = await browser.newContext({ viewport: { width: 390, height: 900 }, recordVideo: { dir: output, size: { width: 390, height: 900 } } });
   const motionPage = await motionContext.newPage();
@@ -285,7 +308,7 @@ try {
   const noJS = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const staticPage = await noJS.newPage();
   await staticPage.goto(base);
-  assert.equal(await staticPage.locator('.download-link').count(), 3);
+  assert.equal(await staticPage.locator('.download-link').count(), 4);
   assert(await staticPage.locator('#download-count').isVisible());
   assert(await staticPage.locator('#journey-title').isVisible());
   await noJS.close();
